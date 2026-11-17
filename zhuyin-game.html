@@ -312,6 +312,21 @@ body{padding-block:12px}
 @media (min-width:900px) and (orientation:landscape){
   #stage:has(.opt.card small){grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
 }
+/* 寶可夢名字：每個字下面放注音，被問的字用黃底標出 */
+:root{--lime:#8ED14B;--lime-deep:#5E9E22}
+.mode.m9{--c:var(--lime);--d:var(--lime-deep);color:var(--ink)}
+.names{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.ch{display:flex;flex-direction:column;align-items:center;padding:6px 8px;border-radius:14px;border:3px solid transparent;line-height:1.15}
+.ch b{font-weight:400;font-size:clamp(38px,10vw,50px)}
+.ch small{font-size:clamp(16px,4.4vw,20px);color:var(--ocean-deep);white-space:nowrap;min-height:1.2em}
+.ch.tg{background:var(--sun);border-color:var(--sun-deep)}
+.ch.tg small{color:var(--ink)}
+@media (min-width:700px){
+  .modes{grid-template-columns:repeat(3,1fr)}
+  .ch b{font-size:64px}
+  .ch small{font-size:24px}
+}
+@media (min-width:900px){.modes{grid-template-columns:repeat(5,1fr)}.mode small{font-size:16px}}
 /* 注音不要從一個音節中間斷行 */
 .show .word b,.show .word span{white-space:nowrap}
 .show .word span.zyBig{white-space:normal;text-align:center}
@@ -363,6 +378,7 @@ body{padding-block:12px}
       <button class="mode m7" data-mode="read" data-say="讀一讀"><span class="ico">👀</span><b>讀一讀</b><small>看注音選圖片</small></button>
       <button class="mode m8" data-mode="tf" data-say="對不對"><span class="ico">⭕</span><b>對不對</b><small>注音拼對了嗎</small></button>
       <button class="mode m4" data-mode="spell" data-say="拼一拼"><span class="ico">🧩</span><b>拼一拼</b><small>把注音拼起來</small></button>
+      <button class="mode m9" data-mode="poke" data-say="寶可夢"><span class="ico">⚡</span><b>寶可夢</b><small>寶可夢名字的注音</small></button>
       <button class="mode m5" data-mode="chart" data-say="注音符號表"><span class="ico">📖</span><b>符號表</b><small>點符號聽聲音</small></button>
     </div>
   </section>
@@ -415,6 +431,9 @@ const WORDS=`🐱 貓 ㄇㄠ 1|🐶 狗 ㄍㄡ 3|🐟 魚 ㄩ 2|🐦 鳥 ㄋㄧ�
 const VOCAB=`🍎 蘋果 ㄆㄧㄥ2ㄍㄨㄛ3|🍌 香蕉 ㄒㄧㄤ1ㄐㄧㄠ1|🍉 西瓜 ㄒㄧ1ㄍㄨㄚ1|🍓 草莓 ㄘㄠ3ㄇㄟ2|🍇 葡萄 ㄆㄨ2ㄊㄠ2|🍋 檸檬 ㄋㄧㄥ2ㄇㄥ2|🍍 鳳梨 ㄈㄥ4ㄌㄧ2|🍒 櫻桃 ㄧㄥ1ㄊㄠ2|🎃 南瓜 ㄋㄢ2ㄍㄨㄚ1|🍄 香菇 ㄒㄧㄤ1ㄍㄨ1|🥜 花生 ㄏㄨㄚ1ㄕㄥ1|🌽 玉米 ㄩ4ㄇㄧ3|🍅 番茄 ㄈㄢ1ㄑㄧㄝ2|🧃 果汁 ㄍㄨㄛ3ㄓ1|🥛 牛奶 ㄋㄧㄡ2ㄋㄞ3|🍞 麵包 ㄇㄧㄢ4ㄅㄠ1|🥚 雞蛋 ㄐㄧ1ㄉㄢ4|🎂 蛋糕 ㄉㄢ4ㄍㄠ1|🍪 餅乾 ㄅㄧㄥ3ㄍㄢ1|🍬 糖果 ㄊㄤ2ㄍㄨㄛ3|🍔 漢堡 ㄏㄢ4ㄅㄠ3|🍕 披薩 ㄆㄧ1ㄙㄚ4|🐯 老虎 ㄌㄠ3ㄏㄨ3|🦁 獅子 ㄕ1ㄗ5|🐰 兔子 ㄊㄨ4ㄗ5|🐒 猴子 ㄏㄡ2ㄗ5|🐘 大象 ㄉㄚ4ㄒㄧㄤ4|🐶 小狗 ㄒㄧㄠ3ㄍㄡ3|🐱 小貓 ㄒㄧㄠ3ㄇㄠ1|🐦 小鳥 ㄒㄧㄠ3ㄋㄧㄠ3|🐸 青蛙 ㄑㄧㄥ1ㄨㄚ1|🦋 蝴蝶 ㄏㄨ2ㄉㄧㄝ2|🐝 蜜蜂 ㄇㄧ4ㄈㄥ1|🐧 企鵝 ㄑㄧ4ㄜ2|🐢 烏龜 ㄨ1ㄍㄨㄟ1|🐼 熊貓 ㄒㄩㄥ2ㄇㄠ1|🦖 恐龍 ㄎㄨㄥ3ㄌㄨㄥ2|🐙 章魚 ㄓㄤ1ㄩ2|🦀 螃蟹 ㄆㄤ2ㄒㄧㄝ4|🦈 鯊魚 ㄕㄚ1ㄩ2|🐓 公雞 ㄍㄨㄥ1ㄐㄧ1|🐑 綿羊 ㄇㄧㄢ2ㄧㄤ2|🕷️ 蜘蛛 ㄓ1ㄓㄨ1|✈️ 飛機 ㄈㄟ1ㄐㄧ1|🚂 火車 ㄏㄨㄛ3ㄔㄜ1|🚗 汽車 ㄑㄧ4ㄔㄜ1|🚌 公車 ㄍㄨㄥ1ㄔㄜ1|🚢 輪船 ㄌㄨㄣ2ㄔㄨㄢ2|🚀 火箭 ㄏㄨㄛ3ㄐㄧㄢ4|☀️ 太陽 ㄊㄞ4ㄧㄤ2|🌈 彩虹 ㄘㄞ3ㄏㄨㄥ2|☂️ 雨傘 ㄩ3ㄙㄢ3|⛄ 雪人 ㄒㄩㄝ3ㄖㄣ2|⚡ 閃電 ㄕㄢ3ㄉㄧㄢ4|🌸 花朵 ㄏㄨㄚ1ㄉㄨㄛ3|🎒 書包 ㄕㄨ1ㄅㄠ1|✏️ 鉛筆 ㄑㄧㄢ1ㄅㄧ3|✂️ 剪刀 ㄐㄧㄢ3ㄉㄠ1|📞 電話 ㄉㄧㄢ4ㄏㄨㄚ4|📺 電視 ㄉㄧㄢ4ㄕ4|🕐 時鐘 ㄕ2ㄓㄨㄥ1|🎁 禮物 ㄌㄧ3ㄨ4|🎹 鋼琴 ㄍㄤ1ㄑㄧㄣ2|🎸 吉他 ㄐㄧ2ㄊㄚ1|👑 皇冠 ㄏㄨㄤ2ㄍㄨㄢ1|👓 眼鏡 ㄧㄢ3ㄐㄧㄥ4|🎈 氣球 ㄑㄧ4ㄑㄧㄡ2|⚽ 足球 ㄗㄨ2ㄑㄧㄡ2|🔑 鑰匙 ㄧㄠ4ㄕ5|🏠 房子 ㄈㄤ2ㄗ5|👟 鞋子 ㄒㄧㄝ2ㄗ5|🎩 帽子 ㄇㄠ4ㄗ5|🧦 襪子 ㄨㄚ4ㄗ5|👁️ 眼睛 ㄧㄢ3ㄐㄧㄥ1|👂 耳朵 ㄦ3ㄉㄨㄛ5|❤️ 愛心 ㄞ4ㄒㄧㄣ1|🕯️ 蠟燭 ㄌㄚ4ㄓㄨ2`
   .split('|').map(s=>{const[e,w,z]=s.split(' ');const syl=[...z.matchAll(/(\D+)(\d)/g)].map(m=>({z:[...m[1]],t:+m[2]}));return{e,w,syl,set:new Set(syl.flatMap(x=>x.z))}});
 const BY={};WORDS.concat(VOCAB).forEach(x=>BY[x.w]=x);
+// 寶可夢名字題庫（只用名字文字）：名字 注音
+const POKE=`皮卡丘 ㄆㄧ2ㄎㄚ3ㄑㄧㄡ1|皮丘 ㄆㄧ2ㄑㄧㄡ1|雷丘 ㄌㄟ2ㄑㄧㄡ1|妙蛙種子 ㄇㄧㄠ4ㄨㄚ1ㄓㄨㄥ3ㄗ3|小火龍 ㄒㄧㄠ3ㄏㄨㄛ3ㄌㄨㄥ2|噴火龍 ㄆㄣ1ㄏㄨㄛ3ㄌㄨㄥ2|傑尼龜 ㄐㄧㄝ2ㄋㄧ2ㄍㄨㄟ1|伊布 ㄧ1ㄅㄨ4|火伊布 ㄏㄨㄛ3ㄧ1ㄅㄨ4|水伊布 ㄕㄨㄟ3ㄧ1ㄅㄨ4|雷伊布 ㄌㄟ2ㄧ1ㄅㄨ4|卡比獸 ㄎㄚ3ㄅㄧ3ㄕㄡ4|胖丁 ㄆㄤ4ㄉㄧㄥ1|可達鴨 ㄎㄜ3ㄉㄚ2ㄧㄚ1|喵喵 ㄇㄧㄠ1ㄇㄧㄠ1|鯉魚王 ㄌㄧ3ㄩ2ㄨㄤ2|超夢 ㄔㄠ1ㄇㄥ4|夢幻 ㄇㄥ4ㄏㄨㄢ4|耿鬼 ㄍㄥ3ㄍㄨㄟ3|快龍 ㄎㄨㄞ4ㄌㄨㄥ2|波加曼 ㄅㄛ1ㄐㄧㄚ1ㄇㄢ4|木木梟 ㄇㄨ4ㄇㄨ4ㄒㄧㄠ1|路卡利歐 ㄌㄨ4ㄎㄚ3ㄌㄧ4ㄡ1|甲賀忍蛙 ㄐㄧㄚ3ㄏㄜ4ㄖㄣ3ㄨㄚ1|火球鼠 ㄏㄨㄛ3ㄑㄧㄡ2ㄕㄨ3|菊草葉 ㄐㄩ2ㄘㄠ3ㄧㄝ4|小鋸鱷 ㄒㄧㄠ3ㄐㄩ4ㄜ4|六尾 ㄌㄧㄡ4ㄨㄟ3|大蔥鴨 ㄉㄚ4ㄘㄨㄥ1ㄧㄚ1|呆呆獸 ㄉㄞ1ㄉㄞ1ㄕㄡ4|百變怪 ㄅㄞ3ㄅㄧㄢ4ㄍㄨㄞ4|吉利蛋 ㄐㄧ2ㄌㄧ4ㄉㄢ4|拉普拉斯 ㄌㄚ1ㄆㄨ3ㄌㄚ1ㄙ1|小拳石 ㄒㄧㄠ3ㄑㄩㄢ2ㄕ2|綠毛蟲 ㄌㄩ4ㄇㄠ2ㄔㄨㄥ2|巴大蝶 ㄅㄚ1ㄉㄚ4ㄉㄧㄝ2|走路草 ㄗㄡ3ㄌㄨ4ㄘㄠ3|風速狗 ㄈㄥ1ㄙㄨ4ㄍㄡ3|小磁怪 ㄒㄧㄠ3ㄘ2ㄍㄨㄞ4|海星星 ㄏㄞ3ㄒㄧㄥ1ㄒㄧㄥ1|波波 ㄅㄛ1ㄅㄛ1`
+  .split('|').map(s=>{const[w,z]=s.split(' ');return{w,syl:[...z.matchAll(/(\D+)(\d)/g)].map(m=>({z:[...m[1]],t:+m[2]}))}});
 // 念符號時交給語音引擎的字（同音字最穩）
 const SAY={ㄅ:'玻',ㄆ:'坡',ㄇ:'摸',ㄈ:'佛',ㄉ:'得',ㄊ:'特',ㄋ:'呢',ㄌ:'勒',ㄍ:'哥',ㄎ:'科',ㄏ:'喝',ㄐ:'基',ㄑ:'七',ㄒ:'西',ㄓ:'知',ㄔ:'吃',ㄕ:'詩',ㄖ:'日',ㄗ:'資',ㄘ:'疵',ㄙ:'思',ㄧ:'衣',ㄨ:'屋',ㄩ:'迂',ㄚ:'啊',ㄛ:'喔',ㄜ:'鵝',ㄝ:'ㄝ',ㄞ:'哀',ㄟ:'ㄟ',ㄠ:'凹',ㄡ:'歐',ㄢ:'安',ㄣ:'恩',ㄤ:'骯',ㄥ:'ㄥ',ㄦ:'兒'};
 const pairs=s=>{const m={};s.split(' ').forEach(p=>{const[a,b]=[...p];(m[a]=m[a]||[]).push(b);(m[b]=m[b]||[]).push(a)});return m};
@@ -525,6 +544,7 @@ function start(mode){
   else if(mode==='sound')S.qs=shuffle(multi).slice(0,n);
   else if(mode==='read')S.qs=shuffle(S.level<3?WORDS:VOCAB).slice(0,n);
   else if(mode==='tf')S.qs=shuffle(WORDS).slice(0,n);
+  else if(mode==='poke')S.qs=shuffle(POKE).slice(0,n).map(p=>({p,i:Math.random()*p.syl.length|0}));
   else S.qs=shuffle(S.level===1?multi.filter(w=>w.z.length===2):multi).slice(0,n);
   S.marks=[];go('play');ask();
 }
@@ -533,7 +553,7 @@ function drawBar(){
   $('dots').style.gap=S.qs.length>10?'3px':'';
   $('starCount').textContent='⭐ '+S.stars;
 }
-const QS={match:qMatch,listen:qListen,find:qFind,sound:qSound,read:qRead,tf:qTF,spell:qSpell};
+const QS={match:qMatch,listen:qListen,find:qFind,sound:qSound,read:qRead,tf:qTF,spell:qSpell,poke:qPoke};
 function ask(){
   S.first=true;S.locked=false;$('fb').textContent='';$('fb').className='fb';drawBar();
   const now=QS[S.mode](S.qs[S.qi])||S.prompt;      // 每一題都把題目念出來
@@ -659,6 +679,23 @@ function qTF(w){
     $('zy').textContent=zy(w);
   });
   S.prompt=[w.w,'的注音對不對'];
+}
+/* 寶可夢：看名字，選出指定那個字的第一個音／最後的音／聲調 */
+function qPoke({p,i}){
+  const s=p.syl[i],chars=[...p.w],ch=chars[i],z=x=>x.z.join('')+TONE[x.t];
+  const type=S.level<3?'first':pick(['first','last','tone']);
+  let ans,opts,text,label,cols,sayOf;
+  if(type==='tone'){ans=s.t;opts=[1,2,3,4];cols=2;text='是第幾聲？';sayOf=v=>TONE_NAME[v];
+    label=o=>`<span>${TONE[o]||'&nbsp;'}</span><small>${TONE_NAME[o]}${o===1?'（不用標）':''}</small>`}
+  else{
+    ans=type==='first'?s.z[0]:s.z[s.z.length-1];
+    opts=choices(ans,C.includes(ans)?[...C]:[...M+V],Math.min(N_OPT[S.level],4),SOUND);
+    text=type==='first'?'的第一個音是？':'的最後一個音是？';
+  }
+  $('stage').innerHTML=`<p class="ask">「${ch}」${text}</p>
+    <div class="show col"><div class="names">${p.syl.map((x,k)=>`<span class="ch${k===i?' tg':''}"><b>${chars[k]}</b><small${k===i?' id="zy"':''}>${k!==i||S.level===1?z(x):'？'}</small></span>`).join('')}</div>${hearBtn()}</div>`+optHTML(opts,label,cols);
+  bindOpts(ans,{sayOf,extra:p.w,after:()=>{$('zy').textContent=z(s)}});
+  S.prompt=[p.w,ch,text.replace('？','')];
 }
 /* 拼一拼：照順序把注音拼出來 */
 function qSpell(w){
