@@ -318,6 +318,13 @@ body{padding-block:12px}
 @media (min-width:900px) and (orientation:landscape){
   #stage:has(.opt.card small){grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
 }
+/* 聲音設定頁 */
+.hero{gap:10px}
+#voiceSel{font:inherit;font-size:20px;padding:14px 12px;border-radius:16px;border:3px solid var(--line);background:var(--sky);color:var(--ink);width:100%;min-width:0}
+#voice .levels{grid-template-columns:repeat(3,1fr)}
+#voice .btn{align-self:center}
+#voiceInfo{margin:0;font-size:17px;color:var(--ink-soft);line-height:1.6}
+@media (min-width:700px){#voiceSel{font-size:24px;padding:18px 14px}#voiceInfo{font-size:20px}}
 /* 寶可夢名字：每個字下面放注音，被問的字用黃底標出 */
 :root{--lime:#8ED14B;--lime-deep:#5E9E22}
 .mode.m9{--c:var(--lime);--d:var(--lime-deep);color:var(--ink)}
@@ -356,6 +363,7 @@ body{padding-block:12px}
         <h1>注音小樂園</h1>
         <p>跟小雞一起玩 ㄅㄆㄇ</p>
       </div>
+      <button class="sound" id="voiceBtn" aria-label="聲音設定">⚙️</button>
       <button class="sound" id="soundBtn" aria-pressed="true" aria-label="聲音開關">🔊</button>
     </div>
 
@@ -408,6 +416,25 @@ body{padding-block:12px}
     <div id="groups" style="display:flex;flex-direction:column;gap:16px"></div>
   </section>
 
+  <section id="voice" hidden>
+    <div class="bar">
+      <button class="back" data-home aria-label="回首頁">🏠</button>
+      <p class="ask" style="flex:1">聲音設定</p>
+    </div>
+    <div class="panel">
+      <h2>語音</h2>
+      <select id="voiceSel" aria-label="選擇語音"></select>
+      <h2>速度</h2>
+      <div class="levels" id="rates">
+        <button data-r="0.6" aria-pressed="false">慢</button>
+        <button data-r="0.8" aria-pressed="true">普通</button>
+        <button data-r="1" aria-pressed="false">快</button>
+      </div>
+      <button class="btn" id="tryVoice">🔊 試聽</button>
+      <p id="voiceInfo"></p>
+    </div>
+  </section>
+
   <section id="result" class="result" hidden>
     <svg viewBox="0 0 120 120" aria-hidden="true">
       <path d="M54 22q6-14 12 0q8-10 6 4z" fill="#E0A100"/>
@@ -456,19 +483,30 @@ const zy=w=>w.z.join('')+TONE[w.t];
 const zyV=v=>v.syl.map(s=>(s.t===5?'˙':'')+s.z.join('')+TONE[s.t]).join(' ');
 const zyOf=x=>x.syl?zyV(x):zy(x);
 const spoken=v=>SAY[v]||TONE_SAY[v]||v;
-const S={level:1,total:10,sound:true,mode:'match',qs:[],qi:0,stars:0,first:true,locked:false,token:0,prompt:[]};
+const S={level:1,total:10,sound:true,rate:.8,voiceURI:'',mode:'match',qs:[],qi:0,stars:0,first:true,locked:false,token:0,prompt:[]};
 
 /* ---------- 設定保存 ---------- */
-try{const s=JSON.parse(localStorage.getItem('zhuyin-set')||'{}');if(s.level)S.level=s.level;if(s.sound===false)S.sound=false;if(COUNTS.includes(s.total))S.total=s.total}catch(e){}
-const save=()=>{try{localStorage.setItem('zhuyin-set',JSON.stringify({level:S.level,sound:S.sound,total:S.total}))}catch(e){}};
+try{const s=JSON.parse(localStorage.getItem('zhuyin-set')||'{}');if(s.level)S.level=s.level;if(s.sound===false)S.sound=false;if(COUNTS.includes(s.total))S.total=s.total;if([.6,.8,1].includes(s.rate))S.rate=s.rate;if(s.voiceURI)S.voiceURI=s.voiceURI}catch(e){}
+const save=()=>{try{localStorage.setItem('zhuyin-set',JSON.stringify({level:S.level,sound:S.sound,total:S.total,rate:S.rate,voiceURI:S.voiceURI}))}catch(e){}};
 
 /* ---------- 聲音 ---------- */
-const synth=window.speechSynthesis||null;let voice=null,noZh=false;const keep=[];
+const synth=window.speechSynthesis||null;let voice=null,noZh=false,zhVoices=[];const keep=[];
+// 幫中文語音打分：台灣腔、自然／神經網路／進階版的音質較好，緊湊版較差
+function score(v){
+  const n=v.name+' '+v.lang;let s=0;
+  if(/zh[-_]TW/i.test(v.lang))s+=20;else if(/zh[-_]CN/i.test(v.lang))s+=6;
+  if(/Natural|Neural/i.test(n))s+=8;if(/Premium|Enhanced|Siri|進階/i.test(n))s+=6;
+  if(/Google/i.test(n))s+=5;if(/Online/i.test(n))s+=4;if(/compact/i.test(n))s-=5;
+  return s;
+}
 function loadVoice(){
   if(!synth)return;const vs=synth.getVoices();
-  voice=vs.find(v=>/zh[-_]TW/i.test(v.lang))||vs.find(v=>/^zh/i.test(v.lang))||null;
-  noZh=vs.length>0&&!voice;refreshHome();
+  zhVoices=vs.filter(v=>/^zh/i.test(v.lang)&&!/HK|yue|粵|廣東/i.test(v.lang+' '+v.name)).sort((a,b)=>score(b)-score(a));
+  voice=zhVoices.find(v=>v.voiceURI===S.voiceURI)||zhVoices[0]||null;
+  noZh=vs.length>0&&!voice;refreshHome();renderVoices();
 }
+// 注音符號如果出現在要念的句子裡，先換成同音字，語音引擎才念得出來
+const fixText=t=>String(t).replace(/[ㄅ-ㄩ]/g,c=>SAY[c]||c);
 if(synth){loadVoice();synth.addEventListener&&synth.addEventListener('voiceschanged',loadVoice)}
 // 依序念出一串文字；queue=true 時接在目前正在念的後面。回傳的 Promise 在念完時結束
 function speak(list,queue){
@@ -476,12 +514,13 @@ function speak(list,queue){
   if(!S.sound||!synth||noZh||!list.length)return Promise.resolve();
   return new Promise(res=>{
     try{
-      if(!queue){synth.cancel();keep.length=0}
-      list.forEach((t,i)=>{
-        const u=new SpeechSynthesisUtterance(t);u.lang='zh-TW';u.rate=.8;if(voice)u.voice=voice;
+      const run=()=>list.forEach((t,i)=>{
+        const u=new SpeechSynthesisUtterance(fixText(t));u.lang=voice?voice.lang:'zh-TW';u.rate=S.rate;u.pitch=1.1;if(voice)u.voice=voice;
         if(i===list.length-1)u.onend=u.onerror=()=>res();
         keep.push(u);synth.speak(u);
       });
+      // 正在念的時候先取消，等一下再念，避免新的一句被一起吃掉；沒有在念就馬上念（iPad 要在點擊當下開口）
+      if(!queue){const busy=synth.speaking||synth.pending;synth.cancel();keep.length=0;busy?setTimeout(run,70):run()}else run();
     }catch(e){res()}
   });
 }
@@ -507,7 +546,22 @@ const buzz=()=>beep([[200,0,.18,'triangle']]);
 const fanfare=()=>beep([[523,0,.15],[659,.14,.15],[784,.28,.15],[1047,.42,.4]]);
 
 /* ---------- 畫面切換 ---------- */
-function go(id){['home','play','chart','result'].forEach(s=>$(s).hidden=s!==id);window.scrollTo(0,0);fit()}
+/* ---------- 聲音設定（給家長：換語音、調速度、試聽） ---------- */
+function renderVoices(){
+  const sel=$('voiceSel');if(!sel)return;
+  sel.innerHTML=zhVoices.map(v=>`<option value="${v.voiceURI}">${v.name}（${v.lang}）</option>`).join('');
+  if(voice)sel.value=voice.voiceURI;
+  document.querySelectorAll('#rates button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.r===S.rate));
+  $('voiceInfo').textContent=!synth?'這個瀏覽器不支援語音播報。':zhVoices.length?`這台裝置有 ${zhVoices.length} 個中文語音，目前使用：${voice?voice.name:''}。覺得不好聽可以換一個試試。`
+    :'這台裝置沒有中文語音。iPad：設定 → 輔助使用 → 語音內容 → 語音 → 中文 → 台灣，下載「進階」版本。Windows：設定 → 時間與語言 → 語音，新增繁體中文。';
+  $('voiceSel').disabled=zhVoices.length<2;
+}
+const TRY=['你好，我們一起玩注音','玻，坡，摸，佛','二聲，三聲，四聲','答對了'];
+$('voiceBtn').onclick=()=>{speak('聲音設定');renderVoices();go('voice')};
+$('voiceSel').onchange=e=>{voice=zhVoices.find(v=>v.voiceURI===e.target.value)||voice;S.voiceURI=voice?voice.voiceURI:'';save();renderVoices();speak(TRY)};
+$('rates').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.rate=+b.dataset.r;save();renderVoices();speak(TRY)};
+$('tryVoice').onclick=()=>speak(TRY);
+function go(id){['home','play','chart','result','voice'].forEach(s=>$(s).hidden=s!==id);window.scrollTo(0,0);fit()}
 // 平板上如果內容還是比畫面高，就整體等比例縮小到剛好一個畫面
 function fit(){
   const app=document.querySelector('.app');app.style.zoom=1;
