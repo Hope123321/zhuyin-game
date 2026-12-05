@@ -506,10 +506,12 @@ const save=()=>{try{localStorage.setItem('zhuyin-set',JSON.stringify({level:S.le
 
 /* ---------- 聲音 ---------- */
 const synth=window.speechSynthesis||null;let voice=null,noZh=false,zhVoices=[];const keep=[];
+// 預設語音順序：美佳（Mei-Jia）最優先，其次是其他台灣中文語音，再來才是別的中文語音；同一類保持裝置原本的順序
+const rank=v=>(/美佳|Mei-?Jia|Meijia/i.test(v.name)?2:0)+(/zh[-_]TW/i.test(v.lang)?1:0);
 function loadVoice(){
   if(!synth)return;const vs=synth.getVoices();
   // 預設跟舊版一樣：取裝置清單裡第一個台灣中文語音（排序是穩定的，同類保持原本順序）
-  zhVoices=vs.filter(v=>/^zh/i.test(v.lang)&&!/HK|yue|粵|廣東/i.test(v.lang+' '+v.name)).sort((a,b)=>(/zh[-_]TW/i.test(b.lang)?1:0)-(/zh[-_]TW/i.test(a.lang)?1:0));
+  zhVoices=vs.filter(v=>/^zh/i.test(v.lang)&&!/HK|yue|粵|廣東/i.test(v.lang+' '+v.name)).sort((a,b)=>rank(b)-rank(a));
   voice=zhVoices.find(v=>v.voiceURI===S.voiceURI)||zhVoices[0]||null;
   noZh=vs.length>0&&!voice;refreshHome();renderVoices();
 }
