@@ -324,6 +324,11 @@ body{padding-block:12px}
 #voice .levels{grid-template-columns:repeat(3,1fr)}
 #voice .btn{align-self:center}
 #voiceInfo{margin:0;font-size:17px;color:var(--ink-soft);line-height:1.6}
+.symNow{margin:0;text-align:center;font-size:22px}
+.grid button.chg{border-color:var(--grape);box-shadow:0 4px 0 var(--grape)}
+#voice .btns .btn{font-size:20px;padding:14px 22px}
+#voice .panel+.panel{display:flex;flex-direction:column;align-items:stretch}
+#voice .panel+.panel .grid{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}
 @media (min-width:700px){#voiceSel{font-size:24px;padding:18px 14px}#voiceInfo{font-size:20px}}
 /* 寶可夢名字：每個字下面放注音，被問的字用黃底標出 */
 :root{--lime:#8ED14B;--lime-deep:#5E9E22}
@@ -433,6 +438,15 @@ body{padding-block:12px}
       <button class="btn" id="tryVoice">🔊 試聽</button>
       <p id="voiceInfo"></p>
     </div>
+    <div class="panel">
+      <h2>符號發音：哪個念不出來，點它再按「換一個念法」</h2>
+      <div class="grid" id="symGrid"></div>
+      <p id="symNow" class="symNow"></p>
+      <div class="btns">
+        <button class="btn" id="symNext">換一個念法</button>
+        <button class="btn alt" id="symReset">恢復預設</button>
+      </div>
+    </div>
   </section>
 
   <section id="result" class="result" hidden>
@@ -468,7 +482,14 @@ const BY={};WORDS.concat(VOCAB).forEach(x=>BY[x.w]=x);
 const POKE=`皮卡丘 ㄆㄧ2ㄎㄚ3ㄑㄧㄡ1|皮丘 ㄆㄧ2ㄑㄧㄡ1|雷丘 ㄌㄟ2ㄑㄧㄡ1|妙蛙種子 ㄇㄧㄠ4ㄨㄚ1ㄓㄨㄥ3ㄗ3|小火龍 ㄒㄧㄠ3ㄏㄨㄛ3ㄌㄨㄥ2|噴火龍 ㄆㄣ1ㄏㄨㄛ3ㄌㄨㄥ2|傑尼龜 ㄐㄧㄝ2ㄋㄧ2ㄍㄨㄟ1|伊布 ㄧ1ㄅㄨ4|火伊布 ㄏㄨㄛ3ㄧ1ㄅㄨ4|水伊布 ㄕㄨㄟ3ㄧ1ㄅㄨ4|雷伊布 ㄌㄟ2ㄧ1ㄅㄨ4|卡比獸 ㄎㄚ3ㄅㄧ3ㄕㄡ4|胖丁 ㄆㄤ4ㄉㄧㄥ1|可達鴨 ㄎㄜ3ㄉㄚ2ㄧㄚ1|喵喵 ㄇㄧㄠ1ㄇㄧㄠ1|鯉魚王 ㄌㄧ3ㄩ2ㄨㄤ2|超夢 ㄔㄠ1ㄇㄥ4|夢幻 ㄇㄥ4ㄏㄨㄢ4|耿鬼 ㄍㄥ3ㄍㄨㄟ3|快龍 ㄎㄨㄞ4ㄌㄨㄥ2|波加曼 ㄅㄛ1ㄐㄧㄚ1ㄇㄢ4|木木梟 ㄇㄨ4ㄇㄨ4ㄒㄧㄠ1|路卡利歐 ㄌㄨ4ㄎㄚ3ㄌㄧ4ㄡ1|甲賀忍蛙 ㄐㄧㄚ3ㄏㄜ4ㄖㄣ3ㄨㄚ1|火球鼠 ㄏㄨㄛ3ㄑㄧㄡ2ㄕㄨ3|菊草葉 ㄐㄩ2ㄘㄠ3ㄧㄝ4|小鋸鱷 ㄒㄧㄠ3ㄐㄩ4ㄜ4|六尾 ㄌㄧㄡ4ㄨㄟ3|大蔥鴨 ㄉㄚ4ㄘㄨㄥ1ㄧㄚ1|呆呆獸 ㄉㄞ1ㄉㄞ1ㄕㄡ4|百變怪 ㄅㄞ3ㄅㄧㄢ4ㄍㄨㄞ4|吉利蛋 ㄐㄧ2ㄌㄧ4ㄉㄢ4|拉普拉斯 ㄌㄚ1ㄆㄨ3ㄌㄚ1ㄙ1|小拳石 ㄒㄧㄠ3ㄑㄩㄢ2ㄕ2|綠毛蟲 ㄌㄩ4ㄇㄠ2ㄔㄨㄥ2|巴大蝶 ㄅㄚ1ㄉㄚ4ㄉㄧㄝ2|走路草 ㄗㄡ3ㄌㄨ4ㄘㄠ3|風速狗 ㄈㄥ1ㄙㄨ4ㄍㄡ3|小磁怪 ㄒㄧㄠ3ㄘ2ㄍㄨㄞ4|海星星 ㄏㄞ3ㄒㄧㄥ1ㄒㄧㄥ1|波波 ㄅㄛ1ㄅㄛ1`
   .split('|').map(s=>{const[w,z]=s.split(' ');return{w,syl:[...z.matchAll(/(\D+)(\d)/g)].map(m=>({z:[...m[1]],t:+m[2]}))}});
 // 念符號時交給語音引擎的字（同音字最穩）
-const SAY={ㄅ:'玻',ㄆ:'坡',ㄇ:'摸',ㄈ:'佛',ㄉ:'得',ㄊ:'特',ㄋ:'呢',ㄌ:'勒',ㄍ:'哥',ㄎ:'科',ㄏ:'喝',ㄐ:'基',ㄑ:'七',ㄒ:'西',ㄓ:'知',ㄔ:'吃',ㄕ:'詩',ㄖ:'日',ㄗ:'資',ㄘ:'疵',ㄙ:'思',ㄧ:'衣',ㄨ:'屋',ㄩ:'迂',ㄚ:'啊',ㄛ:'喔',ㄜ:'鵝',ㄝ:'ㄝ',ㄞ:'哀',ㄟ:'ㄟ',ㄠ:'凹',ㄡ:'歐',ㄢ:'安',ㄣ:'恩',ㄤ:'骯',ㄥ:'ㄥ',ㄦ:'兒'};
+const SAY={ㄅ:'玻',ㄆ:'坡',ㄇ:'摸',ㄈ:'佛',ㄉ:'得',ㄊ:'特',ㄋ:'呢',ㄌ:'勒',ㄍ:'哥',ㄎ:'科',ㄏ:'喝',ㄐ:'基',ㄑ:'七',ㄒ:'西',ㄓ:'知',ㄔ:'吃',ㄕ:'詩',ㄖ:'日',ㄗ:'資',ㄘ:'疵',ㄙ:'思',ㄧ:'衣',ㄨ:'屋',ㄩ:'迂',ㄚ:'啊',ㄛ:'喔',ㄜ:'鵝',ㄝ:'欸',ㄞ:'哀',ㄟ:'誒',ㄠ:'凹',ㄡ:'歐',ㄢ:'安',ㄣ:'恩',ㄤ:'骯',ㄥ:'鞥',ㄦ:'兒'};
+// 每個符號可以換的念法（同音字）。預設是第一個，家長可在 ⚙️ 聲音設定裡換
+const SAY0={...SAY};
+const ALT={ㄅ:'波 播',ㄆ:'潑 婆',ㄇ:'魔 莫',ㄈ:'夫 福',ㄉ:'的 德',ㄊ:'忒 特',ㄋ:'訥 捏',ㄌ:'樂 了',ㄍ:'歌 個',ㄎ:'可 克',ㄏ:'賀 和',ㄐ:'雞 機',ㄑ:'期 齊',ㄒ:'希 夕',ㄓ:'之 直',ㄔ:'癡 池',ㄕ:'師 十',ㄖ:'入 如',ㄗ:'茲 子',ㄘ:'雌 詞',ㄙ:'絲 死',
+  ㄧ:'一 伊',ㄨ:'五 烏',ㄩ:'魚 於',ㄚ:'阿 呀',ㄛ:'哦 噢',ㄜ:'額 餓',ㄝ:'誒 耶 唉',ㄞ:'愛 挨',ㄟ:'欸 黑 飛',ㄠ:'熬 襖',ㄡ:'偶 嘔',ㄢ:'按 俺',ㄣ:'嗯 摁',ㄤ:'昂 盎',ㄥ:'亨 恆 英',ㄦ:'而 耳'};
+const cands=s=>[...new Set([SAY0[s],...(ALT[s]||'').split(' ').filter(Boolean)])];
+try{const o=JSON.parse(localStorage.getItem('zhuyin-say')||'{}');for(const k in o)if(SAY0[k]&&cands(k).includes(o[k]))SAY[k]=o[k]}catch(e){}
+const saveSay=()=>{try{const o={};for(const k in SAY)if(SAY[k]!==SAY0[k])o[k]=SAY[k];localStorage.setItem('zhuyin-say',JSON.stringify(o))}catch(e){}};
 const pairs=s=>{const m={};s.split(' ').forEach(p=>{const[a,b]=[...p];(m[a]=m[a]||[]).push(b);(m[b]=m[b]||[]).push(a)});return m};
 const LOOK=pairs('ㄅㄉ ㄇㄈ ㄌㄉ ㄋㄣ ㄍㄎ ㄑㄍ ㄘㄊ ㄘㄎ ㄙㄥ ㄙㄠ ㄛㄜ ㄝㄟ ㄢㄤ ㄞㄢ ㄨㄆ ㄡㄨ ㄐㄩ ㄏㄗ ㄒㄧ ㄓㄔ ㄦㄖ');   // 長得像
 const SOUND=pairs('ㄓㄗ ㄔㄘ ㄕㄙ ㄋㄌ ㄈㄏ ㄖㄌ ㄅㄆ ㄉㄊ ㄍㄎ ㄐㄑ ㄣㄥ ㄢㄤ ㄛㄡ ㄝㄟ ㄞㄟ ㄠㄡ ㄧㄩ ㄨㄩ');           // 聽起來像
@@ -547,7 +568,15 @@ function renderVoices(){
   $('voiceSel').disabled=zhVoices.length<2;
 }
 const TRY=['你好，我們一起玩注音','玻，坡，摸，佛','二聲，三聲，四聲','答對了'];
-$('voiceBtn').onclick=()=>{speak('聲音設定');renderVoices();go('voice')};
+let symSel='ㄝ';
+function renderSyms(){
+  $('symGrid').innerHTML=ALL.map(s=>`<button data-s="${s}" aria-pressed="${s===symSel}"${SAY[s]!==SAY0[s]?' class="chg"':''}>${s}</button>`).join('');
+  $('symNow').textContent=`「${symSel}」目前念成「${SAY[symSel]}」${SAY[symSel]!==SAY0[symSel]?'（已換過）':''}`;
+}
+$('symGrid').onclick=e=>{const b=e.target.closest('button');if(!b)return;symSel=b.dataset.s;renderSyms();speak(SAY[symSel])};
+$('symNext').onclick=()=>{const c=cands(symSel);SAY[symSel]=c[(c.indexOf(SAY[symSel])+1)%c.length];saveSay();renderSyms();speak(SAY[symSel])};
+$('symReset').onclick=()=>{SAY[symSel]=SAY0[symSel];saveSay();renderSyms();speak(SAY[symSel])};
+$('voiceBtn').onclick=()=>{speak('聲音設定');renderVoices();renderSyms();go('voice')};
 $('voiceSel').onchange=e=>{voice=zhVoices.find(v=>v.voiceURI===e.target.value)||voice;S.voiceURI=voice?voice.voiceURI:'';save();renderVoices();speak(TRY)};
 $('rates').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.rate=+b.dataset.r;save();renderVoices();speak(TRY)};
 $('tryVoice').onclick=()=>speak(TRY);
@@ -555,7 +584,7 @@ function go(id){['home','play','chart','result','voice'].forEach(s=>$(s).hidden=
 // 平板上如果內容還是比畫面高，就整體等比例縮小到剛好一個畫面
 function fit(){
   const app=document.querySelector('.app');app.style.zoom=1;
-  if(innerWidth<700||!$('chart').hidden)return;   // 符號表不縮小，維持大按鈕、可上下捲動
+  if(innerWidth<700||!$('chart').hidden||!$('voice').hidden)return;   // 符號表不縮小，維持大按鈕、可上下捲動
   const over=document.documentElement.scrollHeight-innerHeight,h=app.offsetHeight;
   if(over>0&&h>0)app.style.zoom=Math.max(.6,(h-over)/h);
 }
