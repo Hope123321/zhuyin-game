@@ -491,22 +491,13 @@ const save=()=>{try{localStorage.setItem('zhuyin-set',JSON.stringify({level:S.le
 
 /* ---------- 聲音 ---------- */
 const synth=window.speechSynthesis||null;let voice=null,noZh=false,zhVoices=[];const keep=[];
-// 幫中文語音打分：台灣腔、自然／神經網路／進階版的音質較好，緊湊版較差
-function score(v){
-  const n=v.name+' '+v.lang;let s=0;
-  if(/zh[-_]TW/i.test(v.lang))s+=20;else if(/zh[-_]CN/i.test(v.lang))s+=6;
-  if(/Natural|Neural/i.test(n))s+=8;if(/Premium|Enhanced|Siri|進階/i.test(n))s+=6;
-  if(/Google/i.test(n))s+=5;if(/Online/i.test(n))s+=4;if(/compact/i.test(n))s-=5;
-  return s;
-}
 function loadVoice(){
   if(!synth)return;const vs=synth.getVoices();
-  zhVoices=vs.filter(v=>/^zh/i.test(v.lang)&&!/HK|yue|粵|廣東/i.test(v.lang+' '+v.name)).sort((a,b)=>score(b)-score(a));
+  // 預設跟舊版一樣：取裝置清單裡第一個台灣中文語音（排序是穩定的，同類保持原本順序）
+  zhVoices=vs.filter(v=>/^zh/i.test(v.lang)&&!/HK|yue|粵|廣東/i.test(v.lang+' '+v.name)).sort((a,b)=>(/zh[-_]TW/i.test(b.lang)?1:0)-(/zh[-_]TW/i.test(a.lang)?1:0));
   voice=zhVoices.find(v=>v.voiceURI===S.voiceURI)||zhVoices[0]||null;
   noZh=vs.length>0&&!voice;refreshHome();renderVoices();
 }
-// 注音符號如果出現在要念的句子裡，先換成同音字，語音引擎才念得出來
-const fixText=t=>String(t).replace(/[ㄅ-ㄩ]/g,c=>SAY[c]||c);
 if(synth){loadVoice();synth.addEventListener&&synth.addEventListener('voiceschanged',loadVoice)}
 // 依序念出一串文字；queue=true 時接在目前正在念的後面。回傳的 Promise 在念完時結束
 function speak(list,queue){
@@ -514,13 +505,12 @@ function speak(list,queue){
   if(!S.sound||!synth||noZh||!list.length)return Promise.resolve();
   return new Promise(res=>{
     try{
-      const run=()=>list.forEach((t,i)=>{
-        const u=new SpeechSynthesisUtterance(fixText(t));u.lang=voice?voice.lang:'zh-TW';u.rate=S.rate;u.pitch=1.1;if(voice)u.voice=voice;
+      if(!queue){synth.cancel();keep.length=0}
+      list.forEach((t,i)=>{
+        const u=new SpeechSynthesisUtterance(t);u.lang='zh-TW';u.rate=S.rate;if(voice)u.voice=voice;
         if(i===list.length-1)u.onend=u.onerror=()=>res();
         keep.push(u);synth.speak(u);
       });
-      // 正在念的時候先取消，等一下再念，避免新的一句被一起吃掉；沒有在念就馬上念（iPad 要在點擊當下開口）
-      if(!queue){const busy=synth.speaking||synth.pending;synth.cancel();keep.length=0;busy?setTimeout(run,70):run()}else run();
     }catch(e){res()}
   });
 }
